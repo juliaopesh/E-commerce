@@ -1,0 +1,35 @@
+#Docker Compose is a tool for defining and running multi-container Docker applications. 
+#With Docker Compose, you use a YAML file to configure your application's services, networks, volumes, and other resources.
+
+#This section defines the containers that make up your application. Each service represents a container with its configuration
+services:  # Defines the services that make up the application
+  backend:  # The Spring application service
+    #Build Context: build: ./spring tells Docker to build an image using the Dockerfile located in the ./spring directory.
+    build: ./backend  # Builds the Docker image from the Dockerfile located in the './backend' directory
+    #Ports: ports: - "8080:8080" maps port 8080 of the container to port 8080 on the host, allowing external access to the Spring application running inside the container.
+    ports:
+      - "8080:8080"  # Exposes port 8080 on the host and maps it to port 8080 in the container
+    #Networks: The service is attached to backend-frontend network, enabling network communication with the React service.
+    networks:  # Networks the Spring service is connected to
+      - backend-frontend  # Network for communicating with the React service
+    #command: /bin/sh -c "while true; do sleep 3600; done"
+
+  frontend:  # Static frontend (NGINX)
+    build: ./frontend  # Builds the Docker image from the Dockerfile in the './frontend' directory
+    #Ports: ports: - "3000:80" maps port 3000 of the host to port 80 in the container, allowing external access to the frontend running inside the container.
+    ports:
+      - "3000:80"  # Exposes port 3000 on the host and maps it to port 80 in the container
+    # No environment needed for static site
+    #Volumes: Mount local frontend code for live reload and preserve node_modules inside container
+    volumes:  # Added volumes for live reload
+      - ./frontend:/usr/share/nginx/html          # Mount local frontend code
+    #Enable interactive terminal and TTY for hot reload logs
+    stdin_open: true   # allow interactive terminal (needed for development)
+    tty: true          # allocate TTY for logs
+    networks:  # Network the frontend service is connected to
+      - backend-frontend  # Network for communicating with the Spring service
+
+  # Service to build and run the frontend test image (runs the ts-node test runner and exits)
+ 
+networks:  # Defines the networks used by the services
+  backend-frontend:  # Network used by the backend and frontend services

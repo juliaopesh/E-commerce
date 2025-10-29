@@ -1,0 +1,188 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+.App {
+  text-align: center;
+}
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+/* ========================= */
+/* THEME TOGGLE + THEMES     */
+/* ========================= */
+
+/* Toggle container */
+.theme-toggle {
+  margin: 1rem;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Buttons */
+.theme-toggle button {
+  padding: 8px 16px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #f0f0f0;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle button:hover {
+  background: #e0e0e0;
+}
+
+.theme-toggle button.active {
+  background: #61dafb;
+  color: white;
+  font-weight: bold;
+}
+
+/* Light theme */
+body.light {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Dark theme */
+body.dark {
+  background: #1e1e1e;
+  color: #f5f5f5;
+}
+
+/* Rainbow theme */
+body.rainbow {
+  background: linear-gradient(
+    135deg,
+    red,
+    orange,
+    yellow,
+    green,
+    blue,
+    indigo,
+    violet
+  );
+  background-attachment: fixed; 
+  background-size: cover;         
+  background-repeat: no-repeat;  
+  color: white;
+}
+
+/* ========================= */
+/* UPLOAD BACKGROUND IMAGE   */
+/* ========================= */
+
+.upload-btn {
+  padding: 8px 16px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #f0f0f0;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  margin-left: 10px;
+  color: black !important;
+}
+
+.upload-btn:hover {
+  background: #e0e0e0;
+}
+
+.upload-btn input {
+  display: none;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+}
+
+/* Note list layout */
+
+.note-list-container {
+  max-width: 800px;
+  margin: 0 auto; /* center area */
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* center controls and list wrapper horizontally */
+}
+
+.note-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center; /* center the filter and buttons */
+  width: 100%;
+}
+
+.note-list-wrapper {
+  width: 100%;
+  max-width: 640px; /* keep list narrower than container */
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* center list block */
+}
+
+.note-list {
+  list-style: none;
+  padding-left: 0; /* remove default indent */
+  margin-top: 12px;
+  width: 100%;
+  text-align: center; /* center note text and controls */
+}
+
+.note-list > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+
+.note-list > li p {
+  margin: 0 0 8px 0;
+  word-break: break-word;
+}
+
+.note-list label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-list select {
+  min-width: 160px;
+}

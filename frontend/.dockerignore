@@ -1,0 +1,9 @@
+# Ignore node_modules on host to avoid copying platform-specific symlinks/junctions
+node_modules
+npm-debug.log
+.DS_Store
+dist
+build
+.env
+.vscode
+.idea

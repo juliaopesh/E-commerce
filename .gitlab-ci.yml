@@ -1,0 +1,98 @@
+# GitLab CI pipeline with build verification and code quality checks
+stages:
+  - build
+  - lint
+  - test
+
+# Build stage - verifies backend compiles successfully
+build-backend:
+  stage: build
+  image: gradle:8.5-jdk17
+  script:
+    - cd backend
+    - gradle clean build -x test -x check # Compile and create JAR, skip tests and linting
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  allow_failure: false
+
+# Lint stage - runs Checkstyle, PMD, and SpotBugs
+backend-lint:
+  stage: lint
+  image: gradle:8.5-jdk17
+  script:
+    - cd backend
+    - gradle backendLint # Custom task that runs all three Java linters
+  artifacts:
+    when: always
+    paths:
+      - backend/build/reports/ # HTML reports for Checkstyle, PMD, SpotBugs
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH' # Run on every branch push
+  allow_failure: false
+
+# Lint stage - runs ESLint on frontend code
+frontend-lint:
+  stage: lint
+  image: node:20
+  script:
+    - cd frontend
+    - npm install --no-save eslint@^9 @eslint/js typescript typescript-eslint # Install ESLint without modifying package.json
+    - mkdir -p build/reports # Create reports directory (ESLint will not create it automatically)
+    - npx eslint . --config config/eslint/eslint.config.mjs -f html -o build/reports/eslint-report.html # Run ESLint, output HTML report
+  artifacts:
+    when: always
+    paths:
+      - frontend/build/reports/ # HTML report for ESLint
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH' # Run on every branch push
+  allow_failure: false
+
+backend-test:
+  stage: test
+  image: gradle:8.5-jdk17
+  script:
+    - cd backend
+    - gradle clean test jacocoTestReport --no-daemon
+    # Print JaCoCo LINE coverage to the log (robust, single-line, safe math)
+    - |
+      XML="build/reports/jacoco/test/jacocoTestReport.xml"
+      if [ ! -f "$XML" ]; then
+        echo "JaCoCo XML not found at $XML" && exit 1
+      fi
+      LINE=$(grep -m1 '<counter type="LINE"' "$XML" || true)
+      MISSED=$(echo "$LINE"  | sed -E 's/.*missed="([0-9]+)".*/\1/')
+      COVERED=$(echo "$LINE" | sed -E 's/.*covered="([0-9]+)".*/\1/')
+      TOTAL=$(( MISSED + COVERED ))
+      PCT=$(awk -v m="$MISSED" -v c="$COVERED" 'BEGIN{t=m+c; printf (t==0) ? "0.00" : "%.2f", (c*100)/t}')
+      echo "JaCoCo LINE coverage: ${PCT}% (${COVERED}/${TOTAL})"
+  artifacts:
+    when: always
+    paths:
+      - backend/build/reports/tests/test/
+      - backend/build/reports/jacoco/test/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+
+frontend-test:
+  stage: test
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci
+    - CI=true npm run test:ci:coverage
+  artifacts:
+    when: always
+    paths:
+      - frontend/coverage
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Run on merge requests
+# # - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+# # Run on ALL branches (including main)
+# - if: '$CI_COMMIT_BRANCH'
