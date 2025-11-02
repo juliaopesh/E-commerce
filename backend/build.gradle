@@ -1,0 +1,81 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.1.3'
+    id 'io.spring.dependency-management' version '1.0.11.RELEASE'
+    id 'jacoco'
+    id 'checkstyle' 
+    id 'pmd' 
+}
+
+group = 'com.example.cis4900.spring'
+version = '1.0'
+archivesBaseName = "placeholder-app"
+
+repositories {
+    mavenCentral()
+    jcenter()
+}
+
+jacoco {
+    toolVersion = "0.8.11"
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    runtimeOnly 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.mockito:mockito-core:3.11.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
+}
+
+test {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true 
+        csv.required = true
+        html.required = true
+    }
+}
+
+//Checkstyle settings
+checkstyle {
+    toolVersion = "10.12.4"
+    configFile = file("${rootProject.projectDir}/config/checkstyle/checkstyle.xml")
+    println "Checkstyle config: " + configFile.absolutePath
+    ignoreFailures = false
+}
+
+//PMD settings
+pmd {
+    toolVersion = '6.55.0'
+    ignoreFailures = false
+    ruleSets = ["category/java/bestpractices.xml", "category/java/errorprone.xml"]
+}
+
+
+tasks.withType(Checkstyle) {
+    reports {
+        xml.required = false
+        html.required = true
+    }
+}
+
+tasks.withType(Pmd) {
+    reports {
+        xml.required = false
+        html.required = true
+    }
+}
+
+// Custom lint task without SpotBugs
+tasks.register("backendLint") {
+    dependsOn "checkstyleMain", "pmdMain"
+    // Removed "spotbugsMain" to bypass SpotBugs crash
+}
