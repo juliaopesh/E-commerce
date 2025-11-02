@@ -32,10 +32,16 @@ frontend-lint:
   script:
     - cd frontend
     - npm ci || npm install
-    # install flat-config deps locally to frontend
     - npm i --no-save eslint@^9 @eslint/js typescript typescript-eslint
     - mkdir -p build/reports
-    - npx eslint "src/**/*.{ts,tsx,js,jsx}" -f html -o build/reports/eslint.html
+    - FILES="$(git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' ':!:node_modules/**' ':!:build/**' ':!:coverage/**')"
+    - |
+      if [ -z "$FILES" ]; then
+        echo "No frontend source files to lint. Skipping ESLint."
+        echo '<html><body><h1>ESLint</h1><p>No files to lint.</p></body></html>' > build/reports/eslint.html
+        exit 0
+      fi
+    - npx eslint $FILES -f html -o build/reports/eslint.html
   artifacts:
     when: always
     paths:
