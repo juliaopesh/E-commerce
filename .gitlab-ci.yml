@@ -1,11 +1,77 @@
-# Minimal passing pipeline - no tests or linting
-stages:
-  - placeholder
+stages: [build, lint, test]
 
-placeholder-job:
-  stage: placeholder
+# Build check for backend only, no tests
+build-backend:
+  stage: build
+  image: gradle:8.5-jdk17
   script:
-    - echo "Pipeline placeholder - no tests configured"
-    - exit 0
+    - cd backend
+    - gradle clean build -x test -x check
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Backend lint
+backend-lint:
+  stage: lint
+  image: gradle:8.5-jdk17
+  script:
+    - cd backend
+    - gradle checkstyleMain checkstyleTest
+  artifacts:
+    when: always
+    paths:
+      - backend/build/reports/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Frontend lint
+frontend-lint:
+  stage: lint
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci || npm install
+    - mkdir -p build/reports
+    - npx eslint . --config ../config/eslint/eslint.config.mjs -f html -o build/reports/eslint.html
+  artifacts:
+    when: always
+    paths:
+      - frontend/build/reports/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Backend unit tests with coverage
+backend-test:
+  stage: test
+  image: gradle:8.5-jdk17
+  script:
+    - cd backend
+    - gradle clean test jacocoTestReport --no-daemon
+    - XML=build/reports/jacoco/test/jacocoTestReport.xml
+    - if [ ! -f "$XML" ]; then echo "JaCoCo XML missing"; exit 1; fi
+  artifacts:
+    when: always
+    paths:
+      - backend/build/reports/tests/test/
+      - backend/build/reports/jacoco/test/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Frontend unit tests with coverage
+frontend-test:
+  stage: test
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci || npm install
+    - CI=true npm run test:ci:coverage -- --watchAll=false
+  artifacts:
+    when: always
+    paths:
+      - frontend/coverage
+    expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
