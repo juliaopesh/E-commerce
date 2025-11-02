@@ -35,6 +35,21 @@ h2 {
     margin-top: 30px;
 }
 
+h3 {
+    color: #2c3e50;
+    margin-bottom: 10px;
+    margin-top: 20px;
+    font-size: 1.2em;
+}
+
+.benefits {
+    margin-top: 20px;
+    padding: 20px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #3498db;
+}
+
 /* Removed .api-test styling; API test UI no longer present */
 
 button {
