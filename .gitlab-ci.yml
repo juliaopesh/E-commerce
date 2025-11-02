@@ -32,8 +32,10 @@ frontend-lint:
   script:
     - cd frontend
     - npm ci || npm install
+    # install flat-config deps locally to frontend
+    - npm i --no-save eslint@^9 @eslint/js typescript typescript-eslint
     - mkdir -p build/reports
-    - npx eslint . --config ../config/eslint/eslint.config.mjs -f html -o build/reports/eslint.html
+    - npx eslint "src/**/*.{ts,tsx,js,jsx}" -f html -o build/reports/eslint.html
   artifacts:
     when: always
     paths:
@@ -41,6 +43,7 @@ frontend-lint:
     expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_BRANCH'
+
 
 # Backend unit tests with coverage
 backend-test:
