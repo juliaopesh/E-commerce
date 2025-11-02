@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "test:ci:coverage": "react-scripts test --coverage --watchAll=false --testMatch=\"**/__tests__/**/*.test.(ts|tsx)\""
+  }
+}
