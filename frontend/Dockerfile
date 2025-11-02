@@ -5,8 +5,11 @@ FROM nginx:alpine
 COPY . /usr/share/nginx/html
 
 # Print a friendly URL on container start via nginx entrypoint hook
-COPY docker-entrypoint.d/ /docker-entrypoint.d/
-RUN chmod +x /docker-entrypoint.d/*.sh || true
+RUN mkdir -p /docker-entrypoint.d/
+RUN echo '#!/bin/sh' > /docker-entrypoint.d/99-print-url.sh && \
+    echo '# Print a simple clickable URL for the static site' >> /docker-entrypoint.d/99-print-url.sh && \
+    echo 'printf "\nFrontend available at: http://localhost:3000\n\n"' >> /docker-entrypoint.d/99-print-url.sh && \
+    chmod +x /docker-entrypoint.d/99-print-url.sh
 
 # Expose port 80
 EXPOSE 80
