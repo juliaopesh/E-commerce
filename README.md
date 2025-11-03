@@ -91,11 +91,6 @@ You will deploy this project on your group's server.   Sprints will be graded fr
         - `sudo docker compose -f <name of deployment yaml file> up -d`
         - ngnix will automatically get a certificate from letsencrypt that will allow for warning-free https interactions
         - it might take a few minutes.  Be patient
-## Product Splash Page
-
-The frontend serves a splash page with a simple product pitch. Update `frontend/index.html` to tailor your team's product messaging.
-
-Next sprint: add the Python container and integrate it with the backend API.
 
 
 
