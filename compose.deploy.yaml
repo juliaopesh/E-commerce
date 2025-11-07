@@ -5,6 +5,28 @@ version: '3.8'  # Specifies the Docker Compose file version which determines the
 
 #This section defines the containers that make up your application. Each service represents a container with its configuration
 services:  # Defines the services that make up the application
+  mariadb:
+    image: mariadb:11.4
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:-local_root_pass}
+      - MARIADB_DATABASE=${MARIADB_DATABASE:-local_marketplace}
+      - MARIADB_USER=${MARIADB_USER:-local_user}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:-local_pass}
+    ports:
+      - 3307:3306
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -uroot -p${MARIADB_ROOT_PASSWORD:-local_root_pass} --protocol=SOCKET --silent || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - backend-frontend
   swag: #reverse proxy
     image: lscr.io/linuxserver/swag:latest
     container_name: swag
@@ -37,6 +59,18 @@ services:  # Defines the services that make up the application
     #Networks: The service is attached to backend-frontend network, enabling network communication with the React service.
     networks:  # Networks the Spring service is connected to
       - backend-frontend  # Network for communicating with the React service
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=jdbc:mariadb://mariadb:3306/local_marketplace
+      - DATABASE_USERNAME=${MARIADB_USER:-local_user}
+      - DATABASE_PASSWORD=${MARIADB_PASSWORD:-local_pass}
+      - PRODUCT_DATA_CSV=data/online_retail_II.csv
+      - PRODUCT_DATA_SEED_ENABLED=true
+      - PRODUCT_DATA_MAX_PRODUCTS=0
+    volumes:
+      - ./data:/app/data:ro
     #command: /bin/sh -c "while true; do sleep 3600; done"
 
   frontend:  # Static frontend (NGINX)
@@ -52,3 +86,6 @@ services:  # Defines the services that make up the application
 networks:  # Defines the networks used by the services
   backend-frontend:  # Network used by the backend and frontend services
   swag-frontend: #Network used by the Swag and React services
+
+volumes:
+  mariadb_data:
