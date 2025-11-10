@@ -14,8 +14,9 @@ services:  # Defines the services that make up the application
       - MARIADB_DATABASE=${MARIADB_DATABASE:-local_marketplace}
       - MARIADB_USER=${MARIADB_USER:-local_user}
       - MARIADB_PASSWORD=${MARIADB_PASSWORD:-local_pass}
-    ports:
-      - 3307:3306
+    # Port removed for security - database only accessible within Docker network
+    # ports:
+    #   - 3307:3306
     volumes:
       - mariadb_data:/var/lib/mysql
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
@@ -38,7 +39,7 @@ services:  # Defines the services that make up the application
       - TZ=Etc/UTC
       - URL=marigold.socs.uoguelph.ca
       - VALIDATION=http
-      - STAGING=false #optional
+      - STAGING=true # Set to false after testing
     volumes:
       - ./swag/config:/config
     ports:
@@ -46,16 +47,17 @@ services:  # Defines the services that make up the application
       - 80:80 #optional
     depends_on:
       - frontend
+      - backend
     networks:
       - swag-frontend
+      - backend-frontend # Add this network so swag can reach backend
     restart: unless-stopped
 
   backend:  # The Spring application service
-    #Build Context: build: ./spring tells Docker to build an image using the Dockerfile located in the ./spring directory.
     build: ./backend  # Builds the Docker image from the Dockerfile located in the './backend' directory
-    #Ports: ports: - "8080:8080" maps port 8080 of the container to port 8080 on the host, allowing external access to the Spring application running inside the container.
-    ports:
-      - "8080:8080"  # Exposes port 8080 on the host and maps it to port 8080 in the container
+    # Port removed - swag reverse proxy handles external access
+    # ports:
+    #   - "8080:8080"
     #Networks: The service is attached to backend-frontend network, enabling network communication with the React service.
     networks:  # Networks the Spring service is connected to
       - backend-frontend  # Network for communicating with the React service
@@ -75,8 +77,9 @@ services:  # Defines the services that make up the application
 
   frontend:  # Static frontend (NGINX)
     build: ./frontend  # Builds the Docker image from the Dockerfile in the './frontend' directory
-    ports:
-      - "3000:80"  # Exposes port 3000 on the host and maps it to port 80 in the container
+    # Port removed - swag reverse proxy handles external access
+    # ports:
+    #   - "3000:80"
     # No environment required for static site
     networks:  # Network the frontend service is connected to
       - backend-frontend  # Network for communicating with the backend service
