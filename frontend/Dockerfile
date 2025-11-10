@@ -1,3 +1,13 @@
+# Test stage: Run tests
+FROM node:20-alpine AS test
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+# Tests will be run via docker compose command, not during build
+# This stage is just for setting up the test environment
+
 # Build stage: React + TS
 FROM node:20-alpine AS build
 

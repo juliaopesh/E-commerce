@@ -55,6 +55,30 @@ When finished: `docker compose down -v` tears everything down and clears seeded 
 
 ---
 
+## Running Tests
+
+### Frontend Tests
+
+To run frontend tests in Docker:
+
+```powershell
+docker compose --profile test run --rm frontend-test
+```
+
+This runs the tests and removes the container after completion. Coverage reports are saved to `frontend/coverage/`.
+
+### Backend Tests
+
+To run backend tests in Docker:
+
+```powershell
+docker compose --profile test run --rm backend-test
+```
+
+This runs the tests and removes the container after completion. Coverage reports are saved to `backend/build/reports/jacoco/test/`.
+
+---
+
 ## Manual Test Matrix
 
 Use the URLs below in a browser (expects JSON) or a REST client like Postman.
