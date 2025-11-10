@@ -53,9 +53,35 @@ services:
     depends_on:
       - backend
 
+  frontend-test:
+    build:
+      context: ./frontend
+      target: test
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run test:ci:coverage
+    networks:
+      - backend-frontend
+    profiles:
+      - test
+
+  backend-test:
+    build:
+      context: ./backend
+      target: test
+    volumes:
+      - ./backend:/app
+      - gradle_cache:/home/gradle/.gradle
+    command: ./gradlew --no-daemon test jacocoTestReport jacocoTestCoverageVerification
+    networks:
+      - backend-frontend
+    profiles:
+      - test
 
 networks:
   backend-frontend:
 
 volumes:
   mariadb_data:
+  gradle_cache:

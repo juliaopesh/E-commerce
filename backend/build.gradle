@@ -32,18 +32,60 @@ dependencies {
     testImplementation 'org.mockito:mockito-core:3.11.2'
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
+    testRuntimeOnly 'com.h2database:h2'
 }
 
-test {
-    useJUnitPlatform()
-    finalizedBy jacocoTestReport
-}
 
 jacocoTestReport {
     dependsOn test
     reports {
         xml.required = true 
         csv.required = true
+        html.required = true
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/Application.class',
+                '**/dto/**',
+                '**/model/**',
+                '**/config/**',
+                '**/ProductDataLoader*.class',  // Excludes outer class and all inner classes ($AggregatedProduct, etc.)
+                '**/ProductCategoryClassifier*.class'  // Excludes outer class and all inner classes
+            ])
+        }))
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.30
+            }
+        }
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/Application.class',
+                '**/dto/**',
+                '**/model/**',
+                '**/config/**',
+                '**/ProductDataLoader*.class',  // Excludes outer class and all inner classes ($AggregatedProduct, etc.)
+                '**/ProductCategoryClassifier*.class'  // Excludes outer class and all inner classes
+            ])
+        }))
+    }
+}
+
+test {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+    finalizedBy jacocoTestCoverageVerification
+    reports {
+        junitXml.required = true
         html.required = true
     }
 }

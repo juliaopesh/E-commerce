@@ -32,6 +32,26 @@
 # syntax=docker/dockerfile:1.6
 
 ##########
+# Test
+##########
+FROM gradle:8.5-jdk17 AS test
+WORKDIR /app
+
+# Wrapper + build files
+COPY gradle/wrapper/ gradle/wrapper/
+COPY gradlew gradlew.bat ./
+COPY build.gradle ./
+
+RUN sed -i 's/\r$//' ./gradlew && chmod +x ./gradlew
+# Warm Gradle cache
+RUN --mount=type=cache,target=/home/gradle/.gradle \
+    ./gradlew --no-daemon --version
+
+# Copy source and test files
+COPY src src
+# Tests will be run via docker compose command, not during build
+
+##########
 # Build
 ##########
 FROM gradle:8.5-jdk17 AS build
@@ -43,7 +63,7 @@ COPY gradlew gradlew.bat ./
 COPY build.gradle ./
 
 RUN sed -i 's/\r$//' ./gradlew && chmod +x ./gradlew
-# Warm Gradle cache so the wrapper doesn’t re-download each build
+# Warm Gradle cache so the wrapper doesn't re-download each build
 RUN --mount=type=cache,target=/home/gradle/.gradle \
     ./gradlew --no-daemon --version
 
