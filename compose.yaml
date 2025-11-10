@@ -46,12 +46,13 @@ services:
     build: ./frontend
     ports:
       - "3000:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html
     stdin_open: true
     tty: true
     networks:
       - backend-frontend
+    depends_on:
+      - backend
+
 
 networks:
   backend-frontend:
