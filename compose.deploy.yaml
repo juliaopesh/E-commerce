@@ -81,6 +81,8 @@ services:  # Defines the services that make up the application
     networks:  # Network the frontend service is connected to
       - backend-frontend  # Network for communicating with the backend service
       - swag-frontend # Network to allow reverse proxy to communicate with frontend
+    depends_on:
+      - backend
   # This container is used for static code analysis (linting) of the backend
 
 networks:  # Defines the networks used by the services
