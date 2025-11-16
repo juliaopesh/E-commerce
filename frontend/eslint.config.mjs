@@ -6,13 +6,13 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["frontend/src/**/*.{ts,tsx,js,jsx}"],
+    files: ["src/**/*.{ts,tsx,js,jsx}"],
     ignores: [
-      "frontend/build/**",
-      "frontend/dist/**",
-      "frontend/node_modules/**",
-      "frontend/coverage/**",
-      "frontend/public/**"
+      "build/**",
+      "dist/**",
+      "node_modules/**",
+      "coverage/**",
+      "public/**"
     ],
     languageOptions: {
       ecmaVersion: "latest",

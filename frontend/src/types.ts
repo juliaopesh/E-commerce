@@ -29,3 +29,29 @@ export type ProductResponse =
   | Product[];
 
 export type UiState = 'idle' | 'loading' | 'error' | 'empty' | 'ready';
+
+export type ProductInventory = {
+  id?: number | string;
+  sku?: string;
+  name?: string;
+  category?: string;
+  quantity?: number;
+};
+
+export type CategoryTotal = {
+  category?: string;
+  totalQuantity?: number;
+  productCount?: number;
+};
+
+export type InventorySummary = {
+  totalProducts?: number;
+  totalQuantity?: number;
+  categoriesCount?: number;
+};
+
+export type InventorySummaryResponse = {
+  products?: ProductInventory[];
+  categoryTotals?: CategoryTotal[];
+  overallSummary?: InventorySummary;
+};
