@@ -34,7 +34,7 @@ frontend-lint:
     - npm ci || npm install
     - npm i --no-save eslint@^9 @eslint/js typescript typescript-eslint
     - mkdir -p build/reports
-    - FILES="$(git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' ':!:node_modules/**' ':!:build/**' ':!:coverage/**')"
+    - FILES="$(git ls-files 'frontend/**/*.ts' 'frontend/**/*.tsx' 'frontend/**/*.js' 'frontend/**/*.jsx' ':!:frontend/node_modules/**' ':!:frontend/build/**' ':!:frontend/coverage/**' | sed 's|^frontend/||')"
     - |
       if [ -z "$FILES" ]; then
         echo "No frontend source files to lint. Skipping ESLint."

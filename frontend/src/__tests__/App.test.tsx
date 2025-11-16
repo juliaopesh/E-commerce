@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '../test/testUtils';
+import { render, screen, waitFor } from '../test/testUtils';
 import { App } from '../App';
+import userEvent from '@testing-library/user-event';
 
 // Mock the ProductSearchService
 vi.mock('../services/ProductSearchService', () => {
@@ -8,6 +9,23 @@ vi.mock('../services/ProductSearchService', () => {
     ProductSearchService: vi.fn().mockImplementation(() => ({
       runSearch: vi.fn(),
       resetFilters: vi.fn(),
+    })),
+  };
+});
+
+// Mock InventoryService for navigation tests
+vi.mock('../services/InventoryService', () => {
+  return {
+    InventoryService: vi.fn().mockImplementation(() => ({
+      getInventorySummary: vi.fn().mockResolvedValue({
+        products: [],
+        categoryTotals: [],
+        overallSummary: {
+          totalProducts: 0,
+          totalQuantity: 0,
+          categoriesCount: 0,
+        },
+      }),
     })),
   };
 });
@@ -47,6 +65,27 @@ describe('App', () => {
     
     expect(header).toBeInTheDocument();
     expect(main).toBeInTheDocument();
+  });
+
+  it('renders navigation with Browse Products and Seller links', () => {
+    render(<App />);
+    expect(screen.getByRole('link', { name: /browse products/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /seller/i })).toBeInTheDocument();
+  });
+
+  it('navigates to seller inventory summary page when Seller link is clicked', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    
+    const sellerLink = screen.getByRole('link', { name: /seller/i });
+    expect(sellerLink).toHaveAttribute('href', '/seller/inventory-summary');
+    
+    await user.click(sellerLink);
+
+    // Wait for navigation and check that inventory summary page elements appear
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/seller/inventory-summary');
+    }, { timeout: 1000 });
   });
 });
 
