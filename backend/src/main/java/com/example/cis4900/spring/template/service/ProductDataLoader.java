@@ -159,6 +159,8 @@ public class ProductDataLoader implements CommandLineRunner {
 
         BigDecimal price = parsePrice(record.get("Price"));
         int quantity = parseQuantity(record.get("Quantity"));
+    
+        String country = normalizeCountry(record.get("Country"));
 
         AggregatedProduct existing = aggregate.get(sku);
         if (existing == null) {
@@ -170,12 +172,13 @@ public class ProductDataLoader implements CommandLineRunner {
                     price,
                     Math.max(quantity, 0),
                     description,
-                    DEFAULT_IMAGE_URL
+                    DEFAULT_IMAGE_URL,
+                    country
             );
             return Optional.of(created);
         }
 
-        existing.merge(price, quantity, description);
+        existing.merge(price, quantity, description, country);
         return Optional.of(existing);
     }
 
@@ -192,6 +195,13 @@ public class ProductDataLoader implements CommandLineRunner {
         }
 
         return value.strip().replaceAll("\\s+", " ");
+    }
+
+    private String normalizeCountry(final String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        return value.strip();
     }
 
     private BigDecimal parsePrice(final String priceValue) {
@@ -245,6 +255,7 @@ public class ProductDataLoader implements CommandLineRunner {
         private int availableQuantity;
         private String description;
         private String imageUrl;
+        private String country;
 
         AggregatedProduct(
                 final String sku,
@@ -253,7 +264,8 @@ public class ProductDataLoader implements CommandLineRunner {
                 final BigDecimal price,
                 final int availableQuantity,
                 final String description,
-                final String imageUrl
+                final String imageUrl,
+                final String country
         ) {
             this.sku = sku;
             this.name = name;
@@ -262,13 +274,14 @@ public class ProductDataLoader implements CommandLineRunner {
             this.availableQuantity = availableQuantity;
             this.description = description;
             this.imageUrl = imageUrl;
+            this.country = country;
         }
 
         String getSku() {
             return sku;
         }
 
-        void merge(final BigDecimal newPrice, final int quantityDelta, final String newDescription) {
+        void merge(final BigDecimal newPrice, final int quantityDelta, final String newDescription, final String newCountry) {
             if (StringUtils.hasText(newDescription) && newDescription.length() < this.name.length()) {
                 this.name = newDescription;
                 this.description = newDescription;
@@ -284,6 +297,10 @@ public class ProductDataLoader implements CommandLineRunner {
             if (quantityDelta > 0) {
                 this.availableQuantity += quantityDelta;
             }
+            
+            if (StringUtils.hasText(newCountry) && !StringUtils.hasText(this.country)) {
+                this.country = newCountry;
+            }
         }
 
         Product toProduct() {
@@ -294,9 +311,9 @@ public class ProductDataLoader implements CommandLineRunner {
                     price != null ? price : BigDecimal.ZERO,
                     availableQuantity,
                     description,
-                    imageUrl
+                    imageUrl,
+                    country
             );
         }
     }
 }
-

@@ -34,6 +34,7 @@ export class ProductSearchService {
     this.els = {
       keyword: get('keyword') as HTMLInputElement,
       category: get('category') as HTMLSelectElement,
+      country: get('country') as HTMLSelectElement,
       minPrice: get('minPrice') as HTMLInputElement,
       maxPrice: get('maxPrice') as HTMLInputElement,
       inStock: get('inStock') as HTMLInputElement,
@@ -93,6 +94,7 @@ export class ProductSearchService {
     const kw = this.els.keyword.value.trim();
     if (kw) params.append('keyword', kw);
     if (this.els.category.value) params.append('category', this.els.category.value);
+    if (this.els.country.value) params.append('country', this.els.country.value);
     const min = this.els.minPrice.valueAsNumber;
     if (!isNaN(min)) params.append('minPrice', min.toString());
     const max = this.els.maxPrice.valueAsNumber;
@@ -289,11 +291,13 @@ export class ProductSearchService {
       const categoryText = p.category || p.categoryName || '-';
       const price = p.price ?? p.unitPrice ?? p.listPrice;
       const inStockVal = p.availableQuantity ?? p.inStock ?? p.available ?? p.stockAvailable ?? null;
+      const countryText = p.Column || p.country || '-';
 
       tr.style.background = idx % 2 === 0 ? 'rgba(9,9,15,0.9)' : 'transparent';
       tr.innerHTML = `
         <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${name}</td>
         <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${categoryText}</td>
+        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${countryText}</td>
         <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${this.formatPrice(price)}</td>
         <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${this.inferBoolean(inStockVal)}</td>
       `;
@@ -331,6 +335,7 @@ export class ProductSearchService {
   public resetFilters() {
     this.els.keyword.value = '';
     this.els.category.value = '';
+    this.els.country.value = '';
     this.els.minPrice.value = '';
     this.els.maxPrice.value = '';
     this.els.inStock.checked = false;

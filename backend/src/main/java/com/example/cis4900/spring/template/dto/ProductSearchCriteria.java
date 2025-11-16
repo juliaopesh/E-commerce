@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 public record ProductSearchCriteria(
         String keyword,
         String category,
+        String country,
         BigDecimal minPrice,
         BigDecimal maxPrice,
         Boolean inStock,
@@ -29,4 +30,3 @@ public record ProductSearchCriteria(
         }
     }
 }
-

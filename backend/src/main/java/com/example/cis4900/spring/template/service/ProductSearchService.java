@@ -70,6 +70,11 @@ public class ProductSearchService {
                 predicates.add(builder.equal(builder.lower(root.get("category")), categoryTerm));
             }
 
+            if (StringUtils.hasText(criteria.country())) {
+                String countryTerm = criteria.country().toLowerCase(Locale.US);
+                predicates.add(builder.equal(builder.lower(root.get("country")), countryTerm));
+            }
+
             if (criteria.minPrice() != null) {
                 predicates.add(builder.greaterThanOrEqualTo(root.get("price"), criteria.minPrice()));
             }
@@ -133,7 +138,8 @@ public class ProductSearchService {
         return "name".equalsIgnoreCase(property)
                 || "price".equalsIgnoreCase(property)
                 || "availableQuantity".equalsIgnoreCase(property)
-                || "category".equalsIgnoreCase(property);
+                || "category".equalsIgnoreCase(property)
+                || "country".equalsIgnoreCase(property);
     }
 
     private ProductDto toDto(final Product product) {
@@ -145,8 +151,8 @@ public class ProductSearchService {
                 product.getPrice(),
                 product.getAvailableQuantity(),
                 product.getDescription(),
-                product.getImageUrl()
+                product.getImageUrl(),
+                product.getCountry()
         );
     }
 }
-

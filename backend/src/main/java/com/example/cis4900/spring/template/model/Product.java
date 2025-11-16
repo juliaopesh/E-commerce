@@ -38,6 +38,9 @@ public class Product {
     @Column(name = "image_url")
     private String imageUrl;
 
+    @Column(name = "country")
+    private String country;
+
     protected Product() {
         // JPA
     }
@@ -49,7 +52,8 @@ public class Product {
             final BigDecimal price,
             final Integer availableQuantity,
             final String description,
-            final String imageUrl
+            final String imageUrl,
+            final String country
     ) {
         this.sku = sku;
         this.name = name;
@@ -58,6 +62,7 @@ public class Product {
         this.availableQuantity = availableQuantity;
         this.description = description;
         this.imageUrl = imageUrl;
+        this.country = country;
     }
 
     public Long getId() {
@@ -120,6 +125,14 @@ public class Product {
         this.imageUrl = imageUrl;
     }
 
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(final String country) {
+        this.country = country;
+    }
+
     @Override
     public boolean equals(final Object o) {
         if (this == o) {
@@ -137,4 +150,3 @@ public class Product {
         return Objects.hash(id, sku);
     }
 }
-
