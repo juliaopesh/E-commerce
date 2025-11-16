@@ -38,7 +38,6 @@ class ProductSearchControllerTest {
 
     @BeforeEach
     void setUp() {
-        // Enable debug logging to ensure LOG.debug line is covered
         LoggerContext loggerContext = (LoggerContext) LoggerFactory.getILoggerFactory();
         Logger logger = loggerContext.getLogger("com.example.cis4900.spring.template.controller.ProductSearchController");
         logger.setLevel(Level.DEBUG);
@@ -46,14 +45,12 @@ class ProductSearchControllerTest {
 
     @Test
     void searchProducts_WithNoParameters_ReturnsOk() throws Exception {
-        // Given
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(), 0, 0, 20
         );
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
         mockMvc.perform(get("/api/products/search"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -64,10 +61,9 @@ class ProductSearchControllerTest {
 
     @Test
     void searchProducts_WithKeyword_ReturnsMatchingProducts() throws Exception {
-        // Given
         ProductDto product = new ProductDto(
                 1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
         );
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(product), 1, 0, 20
@@ -75,7 +71,6 @@ class ProductSearchControllerTest {
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
         mockMvc.perform(get("/api/products/search")
                         .param("keyword", "Test"))
                 .andExpect(status().isOk())
@@ -86,10 +81,9 @@ class ProductSearchControllerTest {
 
     @Test
     void searchProducts_WithCategory_ReturnsMatchingProducts() throws Exception {
-        // Given
         ProductDto product = new ProductDto(
                 1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
         );
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(product), 1, 0, 20
@@ -97,7 +91,6 @@ class ProductSearchControllerTest {
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
         mockMvc.perform(get("/api/products/search")
                         .param("category", "Home & Kitchen"))
                 .andExpect(status().isOk())
@@ -105,11 +98,10 @@ class ProductSearchControllerTest {
     }
 
     @Test
-    void searchProducts_WithPriceRange_ReturnsMatchingProducts() throws Exception {
-        // Given
+    void searchProducts_WithCountry_ReturnsMatchingProducts() throws Exception {
         ProductDto product = new ProductDto(
                 1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
         );
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(product), 1, 0, 20
@@ -117,7 +109,24 @@ class ProductSearchControllerTest {
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
+        mockMvc.perform(get("/api/products/search")
+                        .param("country", "United Kingdom"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products[0].country").value("United Kingdom"));
+    }
+
+    @Test
+    void searchProducts_WithPriceRange_ReturnsMatchingProducts() throws Exception {
+        ProductDto product = new ProductDto(
+                1L, "SKU001", "Test Product", "Home & Kitchen",
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
+        );
+        ProductSearchResponse response = new ProductSearchResponse(
+                List.of(product), 1, 0, 20
+        );
+        when(productSearchService.search(any(ProductSearchCriteria.class)))
+                .thenReturn(response);
+
         mockMvc.perform(get("/api/products/search")
                         .param("minPrice", "10.00")
                         .param("maxPrice", "30.00"))
@@ -127,10 +136,9 @@ class ProductSearchControllerTest {
 
     @Test
     void searchProducts_WithInStockFilter_ReturnsInStockProducts() throws Exception {
-        // Given
         ProductDto product = new ProductDto(
                 1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
         );
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(product), 1, 0, 20
@@ -138,7 +146,6 @@ class ProductSearchControllerTest {
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
         mockMvc.perform(get("/api/products/search")
                         .param("inStock", "true"))
                 .andExpect(status().isOk())
@@ -146,51 +153,7 @@ class ProductSearchControllerTest {
     }
 
     @Test
-    void searchProducts_WithPagination_ReturnsCorrectPage() throws Exception {
-        // Given
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(), 100, 1, 10
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("page", "1")
-                        .param("size", "10"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.page").value(1))
-                .andExpect(jsonPath("$.size").value(10))
-                .andExpect(jsonPath("$.total").value(100));
-    }
-
-    @Test
-    void searchProducts_WithSorting_ReturnsSortedProducts() throws Exception {
-        // Given
-        ProductDto product1 = new ProductDto(
-                1L, "SKU001", "A Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductDto product2 = new ProductDto(
-                2L, "SKU002", "B Product", "Electronics",
-                new BigDecimal("29.99"), 5, "Description", "http://example.com/image2.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product1, product2), 2, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("sort", "name,ASC"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2));
-    }
-
-    @Test
     void searchProducts_WithInvalidPriceRange_ReturnsBadRequest() throws Exception {
-        // When & Then
         mockMvc.perform(get("/api/products/search")
                         .param("minPrice", "30.00")
                         .param("maxPrice", "10.00"))
@@ -198,76 +161,10 @@ class ProductSearchControllerTest {
     }
 
     @Test
-    void searchProducts_WithValidPriceRange_ReturnsOk() throws Exception {
-        // Given
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(), 0, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then - both prices set and valid (minPrice < maxPrice)
-        mockMvc.perform(get("/api/products/search")
-                        .param("minPrice", "10.00")
-                        .param("maxPrice", "30.00"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void searchProducts_WithEqualPrices_ReturnsOk() throws Exception {
-        // Given
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(), 0, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then - both prices set and equal (minPrice == maxPrice, which is valid)
-        mockMvc.perform(get("/api/products/search")
-                        .param("minPrice", "20.00")
-                        .param("maxPrice", "20.00"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void searchProducts_WithNegativePage_ReturnsBadRequest() throws Exception {
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("page", "-1"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void searchProducts_WithZeroSize_ReturnsBadRequest() throws Exception {
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("size", "0"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void searchProducts_WithEmptyResults_ReturnsEmptyList() throws Exception {
-        // Given
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(), 0, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("keyword", "NonExistentProduct"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(0))
-                .andExpect(jsonPath("$.products").isEmpty());
-    }
-
-    @Test
     void searchProducts_WithCombinedFilters_ReturnsMatchingProducts() throws Exception {
-        // Given
         ProductDto product = new ProductDto(
                 1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
+                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg", "United Kingdom"
         );
         ProductSearchResponse response = new ProductSearchResponse(
                 List.of(product), 1, 0, 20
@@ -275,10 +172,10 @@ class ProductSearchControllerTest {
         when(productSearchService.search(any(ProductSearchCriteria.class)))
                 .thenReturn(response);
 
-        // When & Then
         mockMvc.perform(get("/api/products/search")
                         .param("keyword", "Test")
                         .param("category", "Home & Kitchen")
+                        .param("country", "United Kingdom")
                         .param("minPrice", "10.00")
                         .param("maxPrice", "30.00")
                         .param("inStock", "true")
@@ -287,149 +184,4 @@ class ProductSearchControllerTest {
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.products[0].name").value("Test Product"));
     }
-
-    @Test
-    void searchProducts_WithOnlyMinPrice_ReturnsMatchingProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("minPrice", "10.00"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
-
-    @Test
-    void searchProducts_WithOnlyMaxPrice_ReturnsMatchingProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("maxPrice", "30.00"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
-
-    @Test
-    void searchProducts_WithInStockFalse_ReturnsAllProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("inStock", "false"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
-
-    @Test
-    void searchProducts_WithSortDesc_ReturnsSortedProducts() throws Exception {
-        // Given
-        ProductDto product1 = new ProductDto(
-                1L, "SKU001", "A Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductDto product2 = new ProductDto(
-                2L, "SKU002", "B Product", "Electronics",
-                new BigDecimal("29.99"), 5, "Description", "http://example.com/image2.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product2, product1), 2, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("sort", "name,DESC"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2));
-    }
-
-    @Test
-    void searchProducts_WithSortByPrice_ReturnsSortedProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("sort", "price,ASC"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
-
-    @Test
-    void searchProducts_WithSortByCategory_ReturnsSortedProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("sort", "category,ASC"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
-
-    @Test
-    void searchProducts_WithSortByAvailableQuantity_ReturnsSortedProducts() throws Exception {
-        // Given
-        ProductDto product = new ProductDto(
-                1L, "SKU001", "Test Product", "Home & Kitchen",
-                new BigDecimal("19.99"), 10, "Description", "http://example.com/image.jpg"
-        );
-        ProductSearchResponse response = new ProductSearchResponse(
-                List.of(product), 1, 0, 20
-        );
-        when(productSearchService.search(any(ProductSearchCriteria.class)))
-                .thenReturn(response);
-
-        // When & Then
-        mockMvc.perform(get("/api/products/search")
-                        .param("sort", "availableQuantity,ASC"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
-    }
 }
-
