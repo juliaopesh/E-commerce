@@ -28,7 +28,9 @@ public class ProductSearchController {
 
     private final ProductSearchService productSearchService;
 
-    public ProductSearchController(final ProductSearchService productSearchService) {
+    public ProductSearchController(
+            final ProductSearchService productSearchService
+    ) {
         this.productSearchService = productSearchService;
     }
 

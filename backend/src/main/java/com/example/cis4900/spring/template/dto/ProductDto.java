@@ -11,6 +11,10 @@ public record ProductDto(
         Integer availableQuantity,
         String description,
         String imageUrl,
+        boolean trending,
+        int popularityScore,
+        String trendReason,
         String country
+
 ) {
 }

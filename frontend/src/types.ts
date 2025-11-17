@@ -14,6 +14,9 @@ export type Product = {
   vendor?: string;
   supplier?: string;
   seller?: string;
+  trending?: boolean;
+  popularityScore?: number;
+  trendReason?: string;
   [key: string]: unknown;
 };
 
@@ -54,4 +57,29 @@ export type InventorySummaryResponse = {
   products?: ProductInventory[];
   categoryTotals?: CategoryTotal[];
   overallSummary?: InventorySummary;
+};
+
+export type TrendingProduct = {
+  id?: number | string;
+  sku?: string;
+  name?: string;
+  category?: string;
+  price?: number;
+  availableQuantity?: number;
+  popularityScore?: number;
+  trendReason?: string;
+};
+
+export type TrendingCategory = {
+  name: string;
+  totalPurchases: number;
+  productCount: number;
+  shareOfActivity: number;
+};
+
+export type TrendingInsights = {
+  products: TrendingProduct[];
+  categories: TrendingCategory[];
+  refreshedAt: string;
+  productsAnalyzed: number;
 };

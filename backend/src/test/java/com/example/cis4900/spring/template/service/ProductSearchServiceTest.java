@@ -5,9 +5,13 @@ import com.example.cis4900.spring.template.dto.ProductSearchCriteria;
 import com.example.cis4900.spring.template.dto.ProductSearchResponse;
 import com.example.cis4900.spring.template.model.Product;
 import com.example.cis4900.spring.template.repository.ProductRepository;
+import com.example.cis4900.spring.template.service.TrendingInsightsService;
+import com.example.cis4900.spring.template.service.TrendingSnapshot;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.lang.reflect.Field;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +39,9 @@ class ProductSearchServiceTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private TrendingInsightsService trendingInsightsService;
+
     @InjectMocks
     private ProductSearchService productSearchService;
 
@@ -44,6 +51,10 @@ class ProductSearchServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        // Mock TrendingInsightsService to return an empty snapshot
+        TrendingSnapshot emptySnapshot = new TrendingSnapshot(Map.of(), List.of(), List.of(), Instant.now());
+        when(trendingInsightsService.getSnapshot()).thenReturn(emptySnapshot);
+
         testProduct1 = new Product(
                 "SKU001",
                 "Test Product 1",

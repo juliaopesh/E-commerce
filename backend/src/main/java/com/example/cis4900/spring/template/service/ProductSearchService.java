@@ -30,9 +30,14 @@ public class ProductSearchService {
     private static final int SORT_DIRECTION_INDEX = 1;
 
     private final ProductRepository productRepository;
+    private final TrendingInsightsService trendingInsightsService;
 
-    public ProductSearchService(final ProductRepository productRepository) {
+    public ProductSearchService(
+            final ProductRepository productRepository,
+            final TrendingInsightsService trendingInsightsService
+    ) {
         this.productRepository = productRepository;
+        this.trendingInsightsService = trendingInsightsService;
     }
 
     public ProductSearchResponse search(final ProductSearchCriteria criteria) {
@@ -40,8 +45,9 @@ public class ProductSearchService {
         Pageable pageable = buildPageable(criteria);
 
         Page<Product> page = productRepository.findAll(specification, pageable);
+        TrendingSnapshot snapshot = trendingInsightsService.getSnapshot();
         List<ProductDto> products = page.stream()
-                .map(this::toDto)
+                .map(product -> toDto(product, snapshot))
                 .collect(Collectors.toList());
 
         if (LOG.isDebugEnabled()) {
@@ -142,7 +148,12 @@ public class ProductSearchService {
                 || "country".equalsIgnoreCase(property);
     }
 
-    private ProductDto toDto(final Product product) {
+    private ProductDto toDto(final Product product, final TrendingSnapshot snapshot) {
+        PopularityInfo popularityInfo = snapshot.popularityByProductId().get(product.getId());
+        boolean trending = popularityInfo != null;
+        int popularityScore = popularityInfo != null ? popularityInfo.score() : 0;
+        String trendReason = popularityInfo != null ? popularityInfo.reason() : null;
+
         return new ProductDto(
                 product.getId(),
                 product.getSku(),
@@ -152,7 +163,11 @@ public class ProductSearchService {
                 product.getAvailableQuantity(),
                 product.getDescription(),
                 product.getImageUrl(),
+                trending,
+                popularityScore,
+                trendReason,
                 product.getCountry()
+
         );
     }
 }
