@@ -59,6 +59,7 @@ export const ResultsSection: React.FC = () => (
           }}>
             <th style={{ padding: '8px 9px', textAlign: 'left' }}>Name</th>
             <th style={{ padding: '8px 9px', textAlign: 'left' }}>Category</th>
+            <th style={{ padding: '8px 9px', textAlign: 'left' }}>Country</th>
             <th style={{ padding: '8px 9px', textAlign: 'left' }}>Price</th>
             <th style={{ padding: '8px 9px', textAlign: 'left' }}>In Stock</th>
           </tr>

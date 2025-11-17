@@ -74,7 +74,31 @@ const ALL_CATEGORIES = [
   'Sports & Outdoors',
   'Electronics & Gadgets',
   'Books & Media',
-] as const;   // `as const` gives us a literal tuple type
+] as const;
+
+/* ------------------------------------------------------------------
+   COUNTRIES - Based on your data (United Kingdom, Germany, France, etc.)
+   ------------------------------------------------------------------ */
+const ALL_COUNTRIES = [
+  'United Kingdom',
+  'Germany',
+  'France',
+  'Spain',
+  'Italy', // no results
+  'Netherlands',
+  'Belgium',
+  'Portugal',
+  'Austria', // no results
+  'Switzerland',
+  'Poland',
+  'Czech Republic', // no results
+  'Denmark',
+  'Sweden',
+  'Norway',
+  'Finland', // no results
+  'EIRE',
+  'Greece',
+] as const;
 
 export const SearchPanel: React.FC = () => (
   <section
@@ -123,6 +147,29 @@ export const SearchPanel: React.FC = () => (
           {ALL_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
               {cat}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* ----- Country ----- */}
+      <div
+        style={{
+          flex: 1,
+          minWidth: 150,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 4,
+        }}
+      >
+        <label htmlFor="country" style={labelStyles}>
+          Country
+        </label>
+        <select id="country" style={inputStyles}>
+          <option value="">All countries</option>
+          {ALL_COUNTRIES.map((country) => (
+            <option key={country} value={country}>
+              {country}
             </option>
           ))}
         </select>

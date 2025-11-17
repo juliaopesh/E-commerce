@@ -57,7 +57,8 @@ class InventoryServiceTest {
                 new BigDecimal("19.99"),
                 100,
                 "Description 1",
-                "http://example.com/image1.jpg"
+                "http://example.com/image1.jpg",
+                "Unknown"
         );
         setProductId(product1, 1L);
 
@@ -68,7 +69,8 @@ class InventoryServiceTest {
                 new BigDecimal("29.99"),
                 75,
                 "Description 2",
-                "http://example.com/image2.jpg"
+                "http://example.com/image2.jpg",
+                "Unknown"
         );
         setProductId(product2, 2L);
 
@@ -79,7 +81,8 @@ class InventoryServiceTest {
                 new BigDecimal("49.99"),
                 50,
                 "Description 3",
-                "http://example.com/image3.jpg"
+                "http://example.com/image3.jpg",
+                "Unknown"
         );
         setProductId(product3, 3L);
 
@@ -90,7 +93,8 @@ class InventoryServiceTest {
                 new BigDecimal("9.99"),
                 0, // Zero stock
                 "Description 4",
-                "http://example.com/image4.jpg"
+                "http://example.com/image4.jpg",
+                "Unknown"
         );
         setProductId(product4, 4L);
 
@@ -101,7 +105,8 @@ class InventoryServiceTest {
                 new BigDecimal("15.99"),
                 25,
                 "Description 5",
-                "http://example.com/image5.jpg"
+                "http://example.com/image5.jpg",
+                "Unknown"
         );
         setProductId(productWithNullCategory, 5L);
 
@@ -112,7 +117,8 @@ class InventoryServiceTest {
                 new BigDecimal("12.99"),
                 null,
                 "Description 6",
-                "http://example.com/image6.jpg"
+                "http://example.com/image6.jpg",
+                "Unknown"
         );
         setProductId(productWithNullQuantity, 6L);
 
@@ -123,7 +129,8 @@ class InventoryServiceTest {
                 new BigDecimal("39.99"),
                 0,
                 "Description 7",
-                "http://example.com/image7.jpg"
+                "http://example.com/image7.jpg",
+                "Unknown"
         );
         setProductId(productWithZeroStock, 7L);
     }
@@ -278,7 +285,8 @@ class InventoryServiceTest {
                 new BigDecimal("19.99"),
                 30,
                 "Description 8",
-                "http://example.com/image8.jpg"
+                "http://example.com/image8.jpg",
+                "Unknown"
         );
         try {
             setProductId(productWithEmptyCategory, 8L);
@@ -447,7 +455,8 @@ class InventoryServiceTest {
                     new BigDecimal("19.99"),
                     i * 10,
                     "Description " + i,
-                    "http://example.com/image" + i + ".jpg"
+                    "http://example.com/image" + i + ".jpg",
+                    "Unknown"
             );
             try {
                 setProductId(product, (long) i);
@@ -524,7 +533,8 @@ class InventoryServiceTest {
                 new BigDecimal("39.99"),
                 200,
                 "Description 9",
-                "http://example.com/image9.jpg"
+                "http://example.com/image9.jpg",
+                "Unknown"
         );
         try {
             setProductId(anotherHomeKitchen, 9L);

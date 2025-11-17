@@ -37,6 +37,7 @@ public class ProductSearchController {
     public ProductSearchResponse searchProducts(
             @RequestParam(value = "keyword", required = false) final String keyword,
             @RequestParam(value = "category", required = false) final String category,
+            @RequestParam(value = "country", required = false) final String country,
             @RequestParam(value = "minPrice", required = false) final BigDecimal minPrice,
             @RequestParam(value = "maxPrice", required = false) final BigDecimal maxPrice,
             @RequestParam(value = "inStock", required = false) final Boolean inStock,
@@ -49,6 +50,7 @@ public class ProductSearchController {
         ProductSearchCriteria criteria = new ProductSearchCriteria(
                 keyword,
                 category,
+                country,
                 minPrice,
                 maxPrice,
                 inStock,
@@ -70,4 +72,3 @@ public class ProductSearchController {
         }
     }
 }
-

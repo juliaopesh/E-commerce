@@ -55,11 +55,12 @@ describe('ResultsSection', () => {
     // Check for table headers
     expect(container.querySelector('th')).toBeInTheDocument();
     const headers = container.querySelectorAll('th');
-    expect(headers.length).toBe(4);
+    expect(headers.length).toBe(5);
     expect(headers[0]).toHaveTextContent(/name/i);
     expect(headers[1]).toHaveTextContent(/category/i);
-    expect(headers[2]).toHaveTextContent(/price/i);
-    expect(headers[3]).toHaveTextContent(/in stock/i);
+    expect(headers[2]).toHaveTextContent(/country/i);
+    expect(headers[3]).toHaveTextContent(/price/i);
+    expect(headers[4]).toHaveTextContent(/in stock/i);
   });
 
   it('renders results body element', () => {

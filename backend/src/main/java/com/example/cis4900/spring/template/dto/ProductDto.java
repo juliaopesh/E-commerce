@@ -10,7 +10,7 @@ public record ProductDto(
         BigDecimal price,
         Integer availableQuantity,
         String description,
-        String imageUrl
+        String imageUrl,
+        String country
 ) {
 }
-

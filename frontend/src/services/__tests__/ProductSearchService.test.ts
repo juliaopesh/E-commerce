@@ -15,6 +15,10 @@ describe('ProductSearchService', () => {
         <option value="">All categories</option>
         <option value="Home & Kitchen">Home & Kitchen</option>
       </select>
+      <select id="country">
+        <option value="">All countries</option>
+        <option value="United Kingdom">United Kingdom</option>
+      </select>
       <input id="minPrice" type="number" />
       <input id="maxPrice" type="number" />
       <input id="inStock" type="checkbox" />
