@@ -139,6 +139,7 @@ export class ProductSearchService {
     return `$${num.toFixed(2)}`;
   }
 
+
   private inferBoolean(value: unknown): string {
     if (value === true || value === 'true' || value === 1 || value === '1' || (typeof value === 'number' && value > 0))
       return 'Yes';
@@ -285,6 +286,8 @@ export class ProductSearchService {
       return;
     }
 
+    const baseCellStyle = 'padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)';
+
     this.products.forEach((p, idx) => {
       const tr = document.createElement('tr');
       const name = p.name || p.productName || p.title || 'Unnamed';
@@ -293,18 +296,39 @@ export class ProductSearchService {
       const inStockVal = p.availableQuantity ?? p.inStock ?? p.available ?? p.stockAvailable ?? null;
       const countryText = p.Column || p.country || '-';
 
-      tr.style.background = idx % 2 === 0 ? 'rgba(9,9,15,0.9)' : 'transparent';
-      tr.innerHTML = `
-        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${name}</td>
-        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${categoryText}</td>
-        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${countryText}</td>
-        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${this.formatPrice(price)}</td>
-        <td style="padding: 8px 9px; border-bottom: 1px solid rgba(31,41,55,0.9)">${this.inferBoolean(inStockVal)}</td>
-      `;
+      const isTrending = this.isTrendingProduct(p);
+      tr.style.background = isTrending
+        ? 'rgba(37,26,8,0.82)'
+        : idx % 2 === 0
+          ? 'rgba(9,9,15,0.9)'
+          : 'transparent';
+      if (isTrending) {
+        tr.style.boxShadow = '0 0 0 1px rgba(252,211,77,0.28) inset';
+      }
+
+      const nameCell = this.buildNameCell(name, p, baseCellStyle);
+      const categoryCell = this.buildSimpleCell(categoryText, baseCellStyle);
+      const countryCell = this.buildSimpleCell(countryText, baseCellStyle);
+      const priceCell = this.buildSimpleCell(this.formatPrice(price), baseCellStyle);
+      const stockCell = this.buildSimpleCell(this.inferBoolean(inStockVal), baseCellStyle);
+
+      tr.appendChild(nameCell);
+      tr.appendChild(categoryCell);
+      tr.appendChild(countryCell);
+      tr.appendChild(priceCell);
+      tr.appendChild(stockCell);
+
+      // Only set background if not trending (trending background is already set above)
+      if (!isTrending) {
+        tr.style.background = idx % 2 === 0 ? 'rgba(9,9,15,0.9)' : 'transparent';
+      }
+
       this.els.resultsBody.appendChild(tr);
     });
 
-    this.els.resultsSummary.textContent = `${this.totalCount} product${this.totalCount === 1 ? '' : 's'} found`;
+    const trendingHits = this.products.filter((prod) => this.isTrendingProduct(prod)).length;
+    const trendingSuffix = trendingHits ? ` | ${trendingHits} trending nearby` : '';
+    this.els.resultsSummary.textContent = `${this.totalCount} product${this.totalCount === 1 ? '' : 's'} found${trendingSuffix}`;
     this.setState('ready');
   }
 
@@ -354,5 +378,102 @@ export class ProductSearchService {
     this.els.emptyState.hidden = newState !== 'empty';
     this.els.tableWrapper.hidden = newState !== 'ready';
     this.els.statusMessage.textContent = '';
+  }
+
+  private buildNameCell(name: string, product: Product, cellStyles: string): HTMLTableCellElement {
+    const cell = document.createElement('td');
+    cell.style.cssText = cellStyles;
+
+    const stack = document.createElement('div');
+    stack.style.display = 'flex';
+    stack.style.flexDirection = 'column';
+    stack.style.gap = this.isTrendingProduct(product) ? '6px' : '0px';
+
+    const primaryRow = document.createElement('div');
+    primaryRow.style.display = 'flex';
+    primaryRow.style.alignItems = 'center';
+    primaryRow.style.gap = '8px';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = name;
+    nameSpan.style.fontWeight = '600';
+    nameSpan.style.color = '#e5e7eb';
+    primaryRow.appendChild(nameSpan);
+
+    stack.appendChild(primaryRow);
+
+    if (this.isTrendingProduct(product)) {
+      stack.appendChild(this.createTrendingBadge(product));
+    }
+
+    cell.appendChild(stack);
+    return cell;
+  }
+
+  private buildSimpleCell(text: string, cellStyles: string): HTMLTableCellElement {
+    const cell = document.createElement('td');
+    cell.style.cssText = cellStyles;
+    cell.textContent = text;
+    return cell;
+  }
+
+  private isTrendingProduct(product: Product): boolean {
+    if (!product) {
+      return false;
+    }
+    if (typeof product.trending === 'boolean') {
+      return product.trending;
+    }
+    if (typeof product.trending === 'string') {
+      return product.trending.toLowerCase() === 'true';
+    }
+    const score = typeof product.popularityScore === 'number'
+      ? product.popularityScore
+      : Number(product.popularityScore ?? 0);
+    return !Number.isNaN(score) && score > 0;
+  }
+
+  private createTrendingBadge(product: Product): HTMLElement {
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'flex';
+    wrapper.style.flexDirection = 'column';
+    wrapper.style.gap = '4px';
+
+    const pillRow = document.createElement('div');
+    pillRow.style.display = 'flex';
+    pillRow.style.alignItems = 'center';
+    pillRow.style.gap = '6px';
+    pillRow.style.flexWrap = 'wrap';
+
+    const pill = document.createElement('span');
+    pill.textContent = 'Trending Now';
+    pill.style.padding = '2px 8px';
+    pill.style.borderRadius = '999px';
+    pill.style.background = 'rgba(250, 204, 21, 0.18)';
+    pill.style.color = '#facc15';
+    pill.style.fontSize = '10px';
+    pill.style.fontWeight = '600';
+    pill.style.letterSpacing = '0.08em';
+    pill.style.textTransform = 'uppercase';
+    pillRow.appendChild(pill);
+
+    if (typeof product.popularityScore === 'number' && !Number.isNaN(product.popularityScore)) {
+      const score = document.createElement('span');
+      score.textContent = `${Math.min(100, Math.round(product.popularityScore))}% hot`;
+      score.style.fontSize = '11px';
+      score.style.color = '#fbbf24';
+      pillRow.appendChild(score);
+    }
+
+    wrapper.appendChild(pillRow);
+
+    const reason = document.createElement('span');
+    reason.textContent = product.trendReason || 'Popular with nearby shoppers';
+    reason.style.fontSize = '11px';
+    reason.style.color = '#fcd34d';
+    reason.style.letterSpacing = '0.02em';
+    wrapper.appendChild(reason);
+
+    return wrapper;
   }
 }
