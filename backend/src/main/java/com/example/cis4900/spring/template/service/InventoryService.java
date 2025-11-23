@@ -9,10 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class InventoryService {
@@ -55,6 +57,24 @@ public class InventoryService {
                 categoryTotals,
                 overallSummary
         );
+    }
+
+    public ProductInventoryDto updateQuantity(final Long productId, final int quantity) {
+        if (quantity < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity cannot be negative.");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product with id " + productId + " not found."
+                ));
+
+        product.setAvailableQuantity(quantity);
+        Product saved = productRepository.save(product);
+
+        LOG.debug("Updated quantity for product {} (sku={}): {}", productId, saved.getSku(), quantity);
+        return toProductInventoryDto(saved);
     }
 
     private ProductInventoryDto toProductInventoryDto(final Product product) {
