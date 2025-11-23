@@ -153,6 +153,40 @@ const selectStyles: React.CSSProperties = {
   cursor: 'pointer',
 };
 
+const inlineInputStyles: React.CSSProperties = {
+  width: 90,
+  padding: '6px 10px',
+  borderRadius: 8,
+  border: '1px solid rgba(31, 41, 55, 0.9)',
+  background: 'rgba(9, 9, 15, 0.96)',
+  color: '#e5e7eb',
+  fontSize: 12,
+  outline: 'none',
+};
+
+const updateButtonStyles: React.CSSProperties = {
+  padding: '6px 10px',
+  borderRadius: 8,
+  border: '1px solid rgba(56, 189, 248, 0.38)',
+  background: 'rgba(56, 189, 248, 0.12)',
+  color: '#38bdf8',
+  cursor: 'pointer',
+  fontSize: 12,
+  fontWeight: 600,
+};
+
+const updateButtonDisabledStyles: React.CSSProperties = {
+  ...updateButtonStyles,
+  opacity: 0.6,
+  cursor: 'not-allowed',
+};
+
+const statusMessageStyles: React.CSSProperties = {
+  fontSize: 12,
+  color: '#9ca3af',
+  marginTop: 8,
+};
+
 const filterContainerStyles: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -253,6 +287,19 @@ export const InventorySummaryPage: React.FC = () => {
   const [quantityFilter, setQuantityFilter] = useState<'all' | 'zero' | 'inStock'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
+  const [updatingId, setUpdatingId] = useState<string | number | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+
+  const syncQuantityDrafts = (products: ProductInventory[]) => {
+    const next: Record<string, string> = {};
+    products.forEach((p) => {
+      if (p && p.id != null) {
+        next[String(p.id)] = String(p.quantity ?? 0);
+      }
+    });
+    setQuantityDrafts(next);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -262,6 +309,7 @@ export const InventorySummaryPage: React.FC = () => {
         const result = await inventoryService.getInventorySummary();
         if (result) {
           setData(result);
+          syncQuantityDrafts(result.products || []);
         } else {
           setError('Failed to load inventory summary. Please try again later.');
         }
@@ -385,6 +433,96 @@ export const InventorySummaryPage: React.FC = () => {
   const getSortIcon = (field: SortField) => {
     if (sortField !== field) return '↕';
     return sortDirection === 'asc' ? '↑' : '↓';
+  };
+
+  const handleQuantityDraftChange = (productId: number | string, value: string) => {
+    setQuantityDrafts((prev) => ({
+      ...prev,
+      [String(productId)]: value,
+    }));
+  };
+
+  const handleUpdateQuantity = async (product: ProductInventory) => {
+    if (!product || product.id == null) {
+      setUpdateMessage('Unable to update this product because it has no id.');
+      return;
+    }
+
+    const rawValue = quantityDrafts[String(product.id)] ?? '';
+    const parsedQuantity = Number(rawValue);
+
+    if (Number.isNaN(parsedQuantity) || parsedQuantity < 0) {
+      setUpdateMessage('Quantity must be a non-negative number.');
+      return;
+    }
+
+    setUpdatingId(product.id);
+    setUpdateMessage(null);
+
+    const updated = await inventoryService.updateQuantity(product.id, parsedQuantity);
+    if (!updated) {
+      setUpdateMessage('Failed to update quantity. Please try again.');
+      setUpdatingId(null);
+      return;
+    }
+
+    const newQuantity = updated.quantity ?? parsedQuantity;
+
+    if (data) {
+      const targetCategory = product.category || 'Uncategorized';
+      const delta = newQuantity - (product.quantity ?? 0);
+
+      const nextProducts = (data.products || []).map((p) =>
+        p && p.id === product.id ? { ...p, quantity: newQuantity } : p
+      );
+
+      let categoryFound = false;
+      const nextCategoryTotals = (data.categoryTotals || []).map((cat) => {
+        if (!cat) return cat;
+        if ((cat.category || 'Uncategorized') === targetCategory) {
+          categoryFound = true;
+          return {
+            ...cat,
+            totalQuantity: (cat.totalQuantity || 0) + delta,
+          };
+        }
+        return cat;
+      });
+
+      if (!categoryFound) {
+        nextCategoryTotals.push({
+          category: targetCategory,
+          totalQuantity: newQuantity,
+          productCount: 1,
+        });
+      }
+
+      const nextOverall = {
+        ...data.overallSummary,
+        totalQuantity: (data.overallSummary?.totalQuantity || 0) + delta,
+      };
+
+      const nextData = {
+        ...data,
+        products: nextProducts,
+        categoryTotals: nextCategoryTotals,
+        overallSummary: nextOverall,
+      };
+
+      setData(nextData);
+      syncQuantityDrafts(nextProducts);
+    }
+
+    const refreshed = await inventoryService.getInventorySummary();
+    if (refreshed) {
+      setData(refreshed);
+      syncQuantityDrafts(refreshed.products || []);
+      setUpdateMessage('Quantity updated.');
+    } else {
+      setUpdateMessage('Quantity saved, but failed to refresh totals.');
+    }
+
+    setUpdatingId(null);
   };
 
   // Early returns after all hooks
@@ -616,6 +754,9 @@ export const InventorySummaryPage: React.FC = () => {
           <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
             Showing {filteredAndSortedProducts.length} of {products.length} products
           </div>
+          {updateMessage && (
+            <div style={statusMessageStyles}>{updateMessage}</div>
+          )}
         </div>
 
         {filteredAndSortedProducts.length === 0 ? (
@@ -659,30 +800,56 @@ export const InventorySummaryPage: React.FC = () => {
                       Quantity {getSortIcon('quantity')}
                     </button>
                   </th>
+                  <th style={thStyles}>Update</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredAndSortedProducts.map((product: ProductInventory, index: number) => (
-                  <tr
-                    key={product.id || index}
-                    style={{
-                      background: index % 2 === 0 ? 'rgba(9, 9, 15, 0.5)' : 'transparent',
-                    }}
-                  >
-                    <td style={tdStyles}>{product.sku || '-'}</td>
-                    <td style={tdStyles}>{product.name || 'Unnamed'}</td>
-                    <td style={tdStyles}>{product.category || 'Uncategorized'}</td>
-                    <td
+                {filteredAndSortedProducts.map((product: ProductInventory, index: number) => {
+                  const productKey = product.id ?? index;
+                  const draftValue = quantityDrafts[String(productKey)] ?? String(product.quantity ?? 0);
+                  const isUpdating = updatingId === product.id;
+
+                  return (
+                    <tr
+                      key={product.id || index}
                       style={{
-                        ...tdStyles,
-                        color: (product.quantity || 0) === 0 ? '#f97373' : '#e5e7eb',
-                        fontWeight: (product.quantity || 0) === 0 ? 600 : 400,
+                        background: index % 2 === 0 ? 'rgba(9, 9, 15, 0.5)' : 'transparent',
                       }}
                     >
-                      {product.quantity?.toLocaleString() || 0}
-                    </td>
-                  </tr>
-                ))}
+                      <td style={tdStyles}>{product.sku || '-'}</td>
+                      <td style={tdStyles}>{product.name || 'Unnamed'}</td>
+                      <td style={tdStyles}>{product.category || 'Uncategorized'}</td>
+                      <td
+                        style={{
+                          ...tdStyles,
+                          color: (product.quantity || 0) === 0 ? '#f97373' : '#e5e7eb',
+                          fontWeight: (product.quantity || 0) === 0 ? 600 : 400,
+                        }}
+                      >
+                        {product.quantity?.toLocaleString() || 0}
+                      </td>
+                      <td style={tdStyles}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <input
+                            type="number"
+                            min={0}
+                            style={inlineInputStyles}
+                            value={draftValue}
+                            onChange={(e) => handleQuantityDraftChange(productKey, e.target.value)}
+                          />
+                          <button
+                            style={isUpdating || product.id == null ? updateButtonDisabledStyles : updateButtonStyles}
+                            onClick={() => handleUpdateQuantity(product)}
+                            disabled={isUpdating || product.id == null}
+                            title={product.id == null ? 'Cannot update item without an id' : 'Save quantity'}
+                          >
+                            {isUpdating ? 'Saving...' : 'Save'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
