@@ -147,6 +147,25 @@ export class ProductSearchService {
     return value != null ? String(value) : '-';
   }
 
+  private getAvailabilityStatus(value: unknown): { label: string; accent: string } {
+    const numeric = typeof value === 'number' ? value : Number(value);
+    if (!Number.isNaN(numeric)) {
+      return numeric > 0
+        ? { label: 'Available', accent: '#10b981' }
+        : { label: 'Unavailable', accent: '#f97373' };
+    }
+
+    const normalized = typeof value === 'string' ? value.toLowerCase() : '';
+    if (['true', 'yes'].includes(normalized)) {
+      return { label: 'Available', accent: '#10b981' };
+    }
+    if (['false', 'no'].includes(normalized)) {
+      return { label: 'Unavailable', accent: '#f97373' };
+    }
+
+    return { label: this.inferBoolean(value), accent: '#e5e7eb' };
+  }
+
   /* --------------------------------------------------------------- */
   /*  Check if product name should be filtered out                   */
   /* --------------------------------------------------------------- */
@@ -294,6 +313,7 @@ export class ProductSearchService {
       const categoryText = p.category || p.categoryName || '-';
       const price = p.price ?? p.unitPrice ?? p.listPrice;
       const inStockVal = p.availableQuantity ?? p.inStock ?? p.available ?? p.stockAvailable ?? null;
+      const availability = this.getAvailabilityStatus(inStockVal);
       const countryText = p.Column || p.country || '-';
 
       const isTrending = this.isTrendingProduct(p);
@@ -310,7 +330,7 @@ export class ProductSearchService {
       const categoryCell = this.buildSimpleCell(categoryText, baseCellStyle);
       const countryCell = this.buildSimpleCell(countryText, baseCellStyle);
       const priceCell = this.buildSimpleCell(this.formatPrice(price), baseCellStyle);
-      const stockCell = this.buildSimpleCell(this.inferBoolean(inStockVal), baseCellStyle);
+      const stockCell = this.buildStockCell(availability, baseCellStyle);
 
       tr.appendChild(nameCell);
       tr.appendChild(categoryCell);
@@ -414,6 +434,18 @@ export class ProductSearchService {
     const cell = document.createElement('td');
     cell.style.cssText = cellStyles;
     cell.textContent = text;
+    return cell;
+  }
+
+  private buildStockCell(
+    status: { label: string; accent: string },
+    cellStyles: string
+  ): HTMLTableCellElement {
+    const cell = document.createElement('td');
+    cell.style.cssText = cellStyles;
+    cell.textContent = status.label;
+    cell.style.color = status.accent;
+    cell.style.fontWeight = status.label === 'Unavailable' ? '700' : '500';
     return cell;
   }
 

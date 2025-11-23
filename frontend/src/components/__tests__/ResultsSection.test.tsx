@@ -60,7 +60,7 @@ describe('ResultsSection', () => {
     expect(headers[1]).toHaveTextContent(/category/i);
     expect(headers[2]).toHaveTextContent(/country/i);
     expect(headers[3]).toHaveTextContent(/price/i);
-    expect(headers[4]).toHaveTextContent(/in stock/i);
+    expect(headers[4]).toHaveTextContent(/availability/i);
   });
 
   it('renders results body element', () => {
