@@ -8,6 +8,7 @@ import com.example.cis4900.spring.template.repository.ProductRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.lang.reflect.Field;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,12 +20,16 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class InventoryServiceTest {
@@ -382,6 +387,32 @@ class InventoryServiceTest {
         assertEquals(100, homeKitchen.totalQuantity()); // Only product1 contributes
         assertEquals(2, homeKitchen.productCount()); // Both products counted
         verify(productRepository).findAll();
+    }
+
+    @Test
+    void updateQuantity_WithValidPayload_UpdatesProduct() {
+        // Given
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product1));
+        when(productRepository.save(product1)).thenReturn(product1);
+
+        // When
+        ProductInventoryDto dto = inventoryService.updateQuantity(1L, 42);
+
+        // Then
+        assertNotNull(dto);
+        assertEquals(42, dto.quantity());
+        assertEquals(42, product1.getAvailableQuantity());
+        verify(productRepository).findById(1L);
+        verify(productRepository).save(product1);
+    }
+
+    @Test
+    void updateQuantity_WithNegativeValue_ThrowsBadRequest() {
+        // When / Then
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> inventoryService.updateQuantity(1L, -1));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(productRepository, never()).save(product1);
     }
 
     @Test
