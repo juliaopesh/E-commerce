@@ -92,6 +92,25 @@ Use the URLs below in a browser (expects JSON) or a REST client like Postman.
 - Pagination and sorting: `http://localhost:8080/api/products/search?keyword=mug&page=1&size=10`, `.../search?keyword=mug&sort=price,DESC`, `.../search?keyword=mug&sort=name,ASC`
 - Validation cases (should return HTTP 400): `http://localhost:8080/api/products/search?minPrice=30&maxPrice=10`, `.../search?size=0`
 
+### Price Distribution Statistics
+
+**Endpoint:** `GET /api/products/stats/distribution`
+
+**Parameters:**
+- `category` (Required): The category name to calculate distribution for (e.g., "Home & Kitchen").
+
+**Example:**
+- `http://localhost:8080/api/products/stats/distribution?category=Home%20%26%20Kitchen`
+
+**Response:**
+Returns a JSON array of 10 bins representing the price distribution.
+```json
+[
+  { "rangeStart": 0.19, "rangeEnd": 1.77, "count": 96 },
+  ...
+]
+```
+
 For SQL inspection:
 
 ```powershell

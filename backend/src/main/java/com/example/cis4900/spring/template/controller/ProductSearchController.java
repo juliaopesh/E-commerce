@@ -65,6 +65,17 @@ public class ProductSearchController {
         return productSearchService.search(criteria);
     }
 
+    @GetMapping("/stats/distribution")
+    @ResponseStatus(HttpStatus.OK)
+    public java.util.List<com.example.cis4900.spring.template.dto.PriceDistributionDto> getPriceDistribution(
+            @RequestParam(value = "category") final String category
+    ) {
+        if (!org.springframework.util.StringUtils.hasText(category)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category is required");
+        }
+        return productSearchService.getPriceDistribution(category);
+    }
+
     private void validatePriceRange(final BigDecimal minPrice, final BigDecimal maxPrice) {
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new ResponseStatusException(
