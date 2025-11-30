@@ -214,6 +214,72 @@ export class ProductSearchService {
     return false;
   }
 
+  private getProductName(product: Product): string {
+    return product?.name || product?.productName || product?.title || '';
+  }
+
+  private filterProducts(products: Product[]): Product[] {
+    return products.filter((product) => !this.shouldFilterProductName(this.getProductName(product)));
+  }
+
+  private async fetchFilteredPage(
+    params: URLSearchParams,
+    page: number
+  ): Promise<{ filtered: Product[]; totalPagesFromBackend: number } | null> {
+    const nextParams = new URLSearchParams(params);
+    nextParams.set('page', page.toString());
+
+    const data = await this.fetchProducts(nextParams);
+    if (!data) return null;
+
+    const totalFromBackend = data.totalElements ?? data.total ?? 0;
+    const totalPagesFromBackend = Math.max(1, Math.ceil(totalFromBackend / this.pageSize));
+    return {
+      filtered: this.filterProducts(this.normalizeProducts(data)),
+      totalPagesFromBackend,
+    };
+  }
+
+  private async fillFirstPageIfNeeded(params: URLSearchParams, filteredProducts: Product[]): Promise<Product[]> {
+    if (this.currentPage !== 0 || filteredProducts.length >= this.pageSize) {
+      return filteredProducts;
+    }
+
+    let allFilteredProducts = [...filteredProducts];
+    let pageToFetch = 1;
+    const maxPagesToFetch = 10;
+
+    while (allFilteredProducts.length < this.pageSize && pageToFetch < maxPagesToFetch) {
+      const nextPage = await this.fetchFilteredPage(params, pageToFetch);
+      if (!nextPage) break;
+
+      const { filtered, totalPagesFromBackend } = nextPage;
+      if (filtered.length === 0) break;
+
+      allFilteredProducts = [...allFilteredProducts, ...filtered];
+      pageToFetch++;
+
+      if (pageToFetch >= totalPagesFromBackend) {
+        break;
+      }
+    }
+
+    return allFilteredProducts.slice(0, this.pageSize);
+  }
+
+  private applyPaginationTotals(data: ProductResponse) {
+    const originalTotal = data.totalElements ?? data.total ?? this.products.length;
+    this.totalCount = originalTotal;
+    this.totalPages = Math.ceil(this.totalCount / this.pageSize);
+  }
+
+  private syncCurrentPage(data: ProductResponse, resetPage: boolean) {
+    const serverPage = (data as { number?: number }).number;
+    if (!resetPage && serverPage != null) {
+      this.currentPage = serverPage;
+    }
+  }
+
   /* --------------------------------------------------------------- */
   /*  Main search flow                                               */
   /* --------------------------------------------------------------- */
@@ -231,62 +297,11 @@ export class ProductSearchService {
       return;
     }
 
-    this.products = this.normalizeProducts(data);
-    
-    // Filter out products with invalid names
-    const filteredProducts = this.products.filter((p) => {
-      const name = p.name || p.productName || p.title || '';
-      return !this.shouldFilterProductName(name);
-    });
-    
-    // If we're on page 0 and have fewer than pageSize items after filtering,
-    // we need to fetch more to fill the page. This is a simple approach:
-    // keep fetching until we have enough items or run out of pages.
-    if (this.currentPage === 0 && filteredProducts.length < this.pageSize) {
-      let allFilteredProducts = [...filteredProducts];
-      let pageToFetch = 1;
-      const maxPagesToFetch = 10; // Safety limit to avoid infinite loops
-      
-      while (allFilteredProducts.length < this.pageSize && pageToFetch < maxPagesToFetch) {
-        const nextParams = new URLSearchParams(params);
-        nextParams.set('page', pageToFetch.toString());
-        
-        const nextData = await this.fetchProducts(nextParams);
-        if (!nextData) break;
-        
-        const nextProducts = this.normalizeProducts(nextData);
-        const nextFiltered = nextProducts.filter((p) => {
-          const name = p.name || p.productName || p.title || '';
-          return !this.shouldFilterProductName(name);
-        });
-        
-        if (nextFiltered.length === 0) break; // No more valid products
-        
-        allFilteredProducts = [...allFilteredProducts, ...nextFiltered];
-        pageToFetch++;
-        
-        // Check if we've reached the end
-        const totalFromBackend = nextData.totalElements ?? nextData.total ?? 0;
-        const totalPagesFromBackend = Math.ceil(totalFromBackend / this.pageSize);
-        if (pageToFetch >= totalPagesFromBackend) break;
-      }
-      
-      // Take only up to pageSize items for page 1
-      this.products = allFilteredProducts.slice(0, this.pageSize);
-    } else {
-      this.products = filteredProducts;
-    }
-    
-    // Recalculate total count after filtering
-    // Use the original total from backend for pagination purposes
-    const originalTotal = data.totalElements ?? data.total ?? this.products.length;
-    this.totalCount = originalTotal;
-    this.totalPages = Math.ceil(this.totalCount / this.pageSize);
-    
-    // Only update currentPage from backend if we're not resetting (i.e., during pagination)
-    if (!resetPage && data.number != null) {
-      this.currentPage = data.number;
-    }
+    const filteredProducts = this.filterProducts(this.normalizeProducts(data));
+    this.products = await this.fillFirstPageIfNeeded(params, filteredProducts);
+
+    this.applyPaginationTotals(data);
+    this.syncCurrentPage(data, resetPage);
 
     this.renderResults();
     this.updatePagination();           // <-- enables/disables buttons

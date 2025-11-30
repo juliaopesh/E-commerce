@@ -123,24 +123,21 @@ public class TrendingInsightsService {
             totalPurchases += quantity;
 
             CategoryRollup rollup = rollups.computeIfAbsent(category, key -> new CategoryRollup());
-            rollup.totalPurchases += quantity;
-            rollup.productCount += 1;
+            rollup.addProduct(quantity);
         }
 
         int grandTotal = totalPurchases;
         return rollups.entrySet().stream()
-                .sorted((a, b) -> Integer.compare(b.getValue().totalPurchases, a.getValue().totalPurchases))
+                .sorted((a, b) -> Integer.compare(b.getValue().getTotalPurchases(), a.getValue().getTotalPurchases()))
                 .limit(TRENDING_CATEGORY_LIMIT)
                 .map(entry -> {
                     CategoryRollup rollup = entry.getValue();
-                    double share = grandTotal > 0
-                            ? (rollup.totalPurchases * 100.0) / grandTotal
-                            : 0.0;
+                    double share = roundOneDecimal(rollup.calculateMarketShare(grandTotal));
                     return new TrendingCategoryDto(
                             entry.getKey(),
-                            rollup.totalPurchases,
-                            rollup.productCount,
-                            roundOneDecimal(share)
+                            rollup.getTotalPurchases(),
+                            rollup.getProductCount(),
+                            share
                     );
                 })
                 .collect(Collectors.toList());
@@ -191,5 +188,33 @@ public class TrendingInsightsService {
     private static final class CategoryRollup {
         private int totalPurchases;
         private int productCount;
+
+        CategoryRollup() {
+            this.totalPurchases = 0;
+            this.productCount = 0;
+        }
+
+        void addProduct(final int quantity) {
+            if (quantity < 0) {
+                throw new IllegalArgumentException("Quantity cannot be negative");
+            }
+            this.totalPurchases += quantity;
+            this.productCount += 1;
+        }
+
+        int getTotalPurchases() {
+            return totalPurchases;
+        }
+
+        int getProductCount() {
+            return productCount;
+        }
+
+        double calculateMarketShare(final int grandTotal) {
+            if (grandTotal <= 0) {
+                return 0.0;
+            }
+            return (totalPurchases * 100.0) / grandTotal;
+        }
     }
 }
