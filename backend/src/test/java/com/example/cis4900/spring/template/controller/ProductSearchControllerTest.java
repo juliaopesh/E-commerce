@@ -387,4 +387,22 @@ class ProductSearchControllerTest {
                 .andExpect(jsonPath("$.total").value(1));
     }
 
+    @Test
+    void getPriceDistribution_WithValidCategory_ReturnsOk() throws Exception {
+        List<com.example.cis4900.spring.template.dto.PriceDistributionDto> distribution = List.of(
+                new com.example.cis4900.spring.template.dto.PriceDistributionDto(BigDecimal.ZERO, BigDecimal.TEN, 5)
+        );
+        when(productSearchService.getPriceDistribution("TestCategory")).thenReturn(distribution);
+
+        mockMvc.perform(get("/api/products/stats/distribution")
+                        .param("category", "TestCategory"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].count").value(5));
+    }
+
+    @Test
+    void getPriceDistribution_WithoutCategory_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/api/products/stats/distribution"))
+                .andExpect(status().isBadRequest());
+    }
 }

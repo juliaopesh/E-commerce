@@ -6,6 +6,7 @@ import com.example.cis4900.spring.template.dto.ProductSearchResponse;
 import com.example.cis4900.spring.template.model.Product;
 import com.example.cis4900.spring.template.repository.ProductRepository;
 import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -169,5 +170,46 @@ public class ProductSearchService {
                 product.getCountry()
 
         );
+    }
+    public List<com.example.cis4900.spring.template.dto.PriceDistributionDto> getPriceDistribution(final String category) {
+        List<BigDecimal> prices = productRepository.findPricesByCategory(category);
+        if (prices.isEmpty()) {
+            return List.of();
+        }
+
+        BigDecimal min = prices.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+        BigDecimal max = prices.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+
+        if (min.compareTo(max) == 0) {
+            return List.of(new com.example.cis4900.spring.template.dto.PriceDistributionDto(min, min, prices.size()));
+        }
+
+        int binCount = 10;
+        BigDecimal range = max.subtract(min);
+        BigDecimal binSize = range.divide(BigDecimal.valueOf(binCount), 2, java.math.RoundingMode.UP);
+
+        List<com.example.cis4900.spring.template.dto.PriceDistributionDto> distribution = new ArrayList<>();
+        for (int i = 0; i < binCount; i++) {
+            BigDecimal start = min.add(binSize.multiply(BigDecimal.valueOf(i)));
+            BigDecimal end = start.add(binSize);
+            // Adjust last bin to include max value exactly if needed, though logic covers it
+            if (i == binCount - 1) {
+                end = max.add(BigDecimal.ONE); // Ensure max is included
+            }
+
+            final BigDecimal finalStart = start;
+            final BigDecimal finalEnd = end;
+            long count = prices.stream()
+                    .filter(p -> p.compareTo(finalStart) >= 0 && p.compareTo(finalEnd) < 0)
+                    .count();
+            
+            // For the very last bin, we might miss the exact max if we used < end, but we bumped end.
+            // Actually, let's be more precise.
+            // Bin i: [start, start + binSize)
+            // Last bin needs to include max.
+            
+            distribution.add(new com.example.cis4900.spring.template.dto.PriceDistributionDto(start, end, count));
+        }
+        return distribution;
     }
 }

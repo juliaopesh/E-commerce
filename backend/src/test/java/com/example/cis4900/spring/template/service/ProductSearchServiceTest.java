@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings("unchecked")
@@ -53,7 +54,7 @@ class ProductSearchServiceTest {
     void setUp() throws Exception {
         // Mock TrendingInsightsService to return an empty snapshot
         TrendingSnapshot emptySnapshot = new TrendingSnapshot(Map.of(), List.of(), List.of(), Instant.now());
-        when(trendingInsightsService.getSnapshot()).thenReturn(emptySnapshot);
+        lenient().when(trendingInsightsService.getSnapshot()).thenReturn(emptySnapshot);
 
         testProduct1 = new Product(
                 "SKU001",
@@ -255,5 +256,47 @@ class ProductSearchServiceTest {
         assertTrue(response.products().isEmpty());
         assertEquals(0, response.total());
         verify(productRepository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void getPriceDistribution_WithEmptyCategory_ReturnsEmptyList() {
+        when(productRepository.findPricesByCategory("EmptyCategory")).thenReturn(List.of());
+
+        List<com.example.cis4900.spring.template.dto.PriceDistributionDto> result = productSearchService.getPriceDistribution("EmptyCategory");
+
+        assertTrue(result.isEmpty());
+        verify(productRepository).findPricesByCategory("EmptyCategory");
+    }
+
+    @Test
+    void getPriceDistribution_WithSinglePrice_ReturnsSingleBin() {
+        when(productRepository.findPricesByCategory("Single")).thenReturn(List.of(new BigDecimal("10.00")));
+
+        List<com.example.cis4900.spring.template.dto.PriceDistributionDto> result = productSearchService.getPriceDistribution("Single");
+
+        assertEquals(1, result.size());
+        assertEquals(0, result.get(0).rangeStart().compareTo(new BigDecimal("10.00")));
+        assertEquals(0, result.get(0).rangeEnd().compareTo(new BigDecimal("10.00")));
+        assertEquals(1, result.get(0).count());
+    }
+
+    @Test
+    void getPriceDistribution_WithMultiplePrices_ReturnsCorrectBins() {
+        // Min 10, Max 110. Range 100. Bin size 10.
+        // Bins: 10-20, 20-30, ..., 100-110
+        List<BigDecimal> prices = List.of(
+                new BigDecimal("10.00"), // Bin 0
+                new BigDecimal("15.00"), // Bin 0
+                new BigDecimal("25.00"), // Bin 1
+                new BigDecimal("110.00") // Bin 9 (last bin includes max)
+        );
+        when(productRepository.findPricesByCategory("Multiple")).thenReturn(prices);
+
+        List<com.example.cis4900.spring.template.dto.PriceDistributionDto> result = productSearchService.getPriceDistribution("Multiple");
+
+        assertEquals(10, result.size());
+        assertEquals(2, result.get(0).count()); // 10, 15
+        assertEquals(1, result.get(1).count()); // 25
+        assertEquals(1, result.get(9).count()); // 110
     }
 }
