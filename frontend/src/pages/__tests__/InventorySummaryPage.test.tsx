@@ -109,9 +109,22 @@ describe('InventorySummaryPage', () => {
 
   describe('Normal Inventory Display', () => {
     beforeEach(() => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockInventorySummary,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        // Mock price distribution API
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [
+              { rangeStart: 0, rangeEnd: 10, count: 5 },
+              { rangeStart: 10, rangeEnd: 20, count: 3 },
+            ],
+          });
+        }
+        // Mock inventory summary API
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummary,
+        });
       });
     });
 
@@ -183,9 +196,9 @@ describe('InventorySummaryPage', () => {
       });
 
       // Categories should be in the table cells or filter dropdown
-      // Just verify that category-related content exists
-      const categoryFilter = screen.getByLabelText(/category/i);
-      expect(categoryFilter).toBeInTheDocument();
+      // Use getAllByLabelText since there are now two category selects (price distribution and filter)
+      const categoryFilters = screen.getAllByLabelText(/category/i);
+      expect(categoryFilters.length).toBeGreaterThan(0);
     });
 
     it('renders charts when data is available', async () => {
@@ -209,16 +222,28 @@ describe('InventorySummaryPage', () => {
         expect(screen.getByText(/inventory distribution/i)).toBeInTheDocument();
       });
 
-      expect(screen.getByText(/by category/i)).toBeInTheDocument();
+      // Use getAllByText since "by category" appears in both price distribution and inventory charts
+      const byCategoryElements = screen.getAllByText(/by category/i);
+      expect(byCategoryElements.length).toBeGreaterThan(0);
       expect(screen.getByText(/category distribution/i)).toBeInTheDocument();
     });
   });
 
   describe('Zero Stock Products', () => {
     beforeEach(() => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockInventorySummaryWithZeroStock,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        // Mock price distribution API
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        // Mock inventory summary API
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummaryWithZeroStock,
+        });
       });
     });
 
@@ -244,9 +269,17 @@ describe('InventorySummaryPage', () => {
 
   describe('Search and Filter Functionality', () => {
     beforeEach(() => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockInventorySummary,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummary,
+        });
       });
     });
 
@@ -271,10 +304,26 @@ describe('InventorySummaryPage', () => {
     });
 
     it('renders category filter dropdown', async () => {
+      // Mock both APIs
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummary,
+        });
+      });
+
       renderWithRouter(<InventorySummaryPage />);
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/category/i)).toBeInTheDocument();
+        // Use getAllByLabelText since there are now two category selects
+        const categoryFilters = screen.getAllByLabelText(/category/i);
+        expect(categoryFilters.length).toBeGreaterThan(0);
       });
     });
 
@@ -289,9 +338,17 @@ describe('InventorySummaryPage', () => {
 
   describe('Sorting Functionality', () => {
     beforeEach(() => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockInventorySummary,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummary,
+        });
       });
     });
 
@@ -322,9 +379,17 @@ describe('InventorySummaryPage', () => {
 
   describe('Top Products Chart', () => {
     beforeEach(() => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockInventorySummary,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockInventorySummary,
+        });
       });
     });
 
@@ -358,9 +423,17 @@ describe('InventorySummaryPage', () => {
         ],
       };
 
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockDataWithInvalid,
+      global.fetch = vi.fn().mockImplementation((url: string | Request) => {
+        if (typeof url === 'string' && url.includes('/api/products/stats/distribution')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => mockDataWithInvalid,
+        });
       });
 
       renderWithRouter(<InventorySummaryPage />);

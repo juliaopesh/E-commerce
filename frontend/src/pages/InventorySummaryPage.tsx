@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { InventoryService } from '../services/InventoryService';
+import { PriceDistributionChart } from '../components/PriceDistributionChart';
 import type { InventorySummaryResponse, ProductInventory } from '../types';
 
 const COLORS = [
@@ -579,6 +580,11 @@ export const InventorySummaryPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Price Distribution Chart */}
+      {uniqueCategories.length > 0 && (
+        <PriceDistributionChart categories={uniqueCategories} />
+      )}
 
       {/* Charts */}
       {categoryChartData.length > 0 && (
