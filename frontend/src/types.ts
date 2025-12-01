@@ -83,3 +83,9 @@ export type TrendingInsights = {
   refreshedAt: string;
   productsAnalyzed: number;
 };
+
+export type PriceDistributionBin = {
+  rangeStart: number;
+  rangeEnd: number;
+  count: number;
+};
